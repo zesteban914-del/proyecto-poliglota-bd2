@@ -1,0 +1,29 @@
+# Entornos virtuales
+venv/
+.venv/
+env/
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Credenciales (solo se versiona .env.example)
+.env
+.env.*
+!.env.example
+
+# Archivos temporales y salidas generadas en las pruebas
+salidas/
+*.log
+*.tmp
+*.bak
+*~
+
+# IDE / sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
