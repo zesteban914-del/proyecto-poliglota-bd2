@@ -26,7 +26,7 @@ puebla las tablas con la cantidad exacta de registros pedida y migra esquema y d
 |---|---|
 | Python | 3.10 – 3.12 (Tkinter incluido; en Linux: `sudo apt install python3-tk`) |
 | Docker Desktop / Docker Engine | 24+ con Docker Compose v2 |
-| RAM para Docker | ≥ 2 GB (probado con 1,86 GB; Cassandra 400 MB y Neo4j 384 MB de heap) |
+| RAM para Docker | ≥ 2 GB (probado con 1,86 GB; heap de Cassandra 256 MB, Neo4j 384 MB y caché de MongoDB 256 MB) |
 | Disco libre | ~5 GB para las imágenes |
 | Clave de Google Gemini | https://aistudio.google.com/app/apikey |
 
@@ -159,3 +159,4 @@ proyecto_poliglota/
 | Gemini: `404 ... model is no longer available` | Cambie `GEMINI_MODEL` en `.env` por un modelo vigente (p. ej. `gemini-3.5-flash`). |
 | El flujo completo tarda varios minutos | Es normal con poca RAM; para acelerar, `JUSTIFICACION_CON_IA=false` evita 3 llamadas extra a Gemini. |
 | Docker Desktop no arranca / `unexpected EOF` al descargar | Falta espacio en disco: libere al menos 5 GB en C: y reinicie Docker Desktop. |
+| Todos los contenedores se reinician solos a la vez, o las conexiones fallan al azar | La máquina virtual de Docker se quedó sin memoria. Cierre programas pesados o suba `memory=` a `3GB` en `%USERPROFILE%\.wslconfig` y ejecute `wsl --shutdown`. |

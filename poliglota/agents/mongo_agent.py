@@ -155,7 +155,9 @@ class MongoMigrationAgent(Agent):
             self.log(f"Colección {coll}: {inserted} documentos insertados (verificados {count})", "success")
         first = next((c for c in plan.collections if plan.embeds.get(c)), plan.collections[0] if plan.collections else None)
         if first:
-            result.sample = json.dumps(self.gateway.sample(first), indent=2, ensure_ascii=False, default=json_default)
+            fields = [e.child for e in plan.embeds.get(first, []) if e.kind == "array"]
+            result.sample = json.dumps(self.gateway.sample(first, fields or None), indent=2,
+                                       ensure_ascii=False, default=json_default)
         result.artifact = json.dumps(plan.to_dict(), indent=2, ensure_ascii=False)
         result.llm_comment = llm_justification(self.llm, "MongoDB", plan.reasons, self.log)
         result.verified = verified

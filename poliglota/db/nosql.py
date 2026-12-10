@@ -27,12 +27,21 @@ class MongoGateway:
             from pymongo import MongoClient
             from pymongo.errors import PyMongoError
 
-            try:
-                self._client = MongoClient(self.settings.mongo_uri, serverSelectionTimeoutMS=20000)
-                self._client.admin.command("ping")
-            except PyMongoError as exc:
-                self._client = None
-                raise EngineUnavailable(f"No hay conexión con MongoDB en {self.location}: {exc}") from exc
+            last: Exception | None = None
+            for attempt in range(3):   # reintentos: con poca RAM el puerto puede tardar en responder
+                try:
+                    self._client = MongoClient(self.settings.mongo_uri, serverSelectionTimeoutMS=15000,
+                                               connectTimeoutMS=15000, socketTimeoutMS=120000)
+                    self._client.admin.command("ping")
+                    break
+                except PyMongoError as exc:
+                    last = exc
+                    if self._client is not None:
+                        self._client.close()
+                    self._client = None
+                    time.sleep(3 * (attempt + 1))
+            if self._client is None:
+                raise EngineUnavailable(f"No hay conexión con MongoDB en {self.location}: {last}") from last
         return self._client[self.settings.mongo_db]
 
     def ping(self) -> str:
@@ -56,8 +65,15 @@ class MongoGateway:
     def count(self, collection: str) -> int:
         return self._db()[collection].count_documents({})
 
-    def sample(self, collection: str) -> dict[str, Any] | None:
-        return self._db()[collection].find_one()
+    def sample(self, collection: str, non_empty: list[str] | None = None) -> dict[str, Any] | None:
+        """Documento de ejemplo; si se indican campos, prefiere uno donde esos arreglos no estén vacíos."""
+        coll = self._db()[collection]
+        if non_empty:
+            doc = coll.find_one({"$and": [{f"{f}.0": {"$exists": True}} for f in non_empty]}) \
+                or coll.find_one({"$or": [{f"{f}.0": {"$exists": True}} for f in non_empty]})
+            if doc:
+                return doc
+        return coll.find_one()
 
     def close(self) -> None:
         if self._client is not None:

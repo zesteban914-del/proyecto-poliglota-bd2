@@ -1,6 +1,8 @@
 """Elementos comunes a los tres agentes de migración NoSQL."""
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -56,6 +58,25 @@ def key_of(row: dict, cols: list[str]):
     return values[0] if len(values) == 1 else values
 
 
+_LATEX = {r"\rightarrow": "->", r"\to": "->", r"\leftarrow": "<-", r"\leftrightarrow": "<->",
+          r"\times": "x", r"\le": "<=", r"\ge": ">=", r"\approx": "~"}
+
+
+def clean_llm_text(text: str) -> str:
+    """Quita markdown y LaTeX de la respuesta de Gemini para mostrarla como texto plano en la GUI."""
+    def latex(m: re.Match) -> str:
+        body = m.group(1)
+        for k, v in _LATEX.items():
+            body = body.replace(k, v)
+        return body.replace("{", "").replace("}", "").strip()
+    text = re.sub(r"\$([^$\n]{1,40})\$", latex, text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"(?m)^\s*[*-]\s+", "• ", text)
+    text = re.sub(r"(?m)^#+\s*", "", text)
+    text = text.replace("`", "'")
+    return text.strip()
+
+
 def llm_justification(llm: GeminiClient | None, engine: str, plan: list[str], log) -> str:
     if llm is None or not llm.available:
         return ""
@@ -65,7 +86,7 @@ def llm_justification(llm: GeminiClient | None, engine: str, plan: list[str], lo
               f"modelo es adecuado para {engine}, mencionando patrones de acceso y riesgos. Sin preámbulo.")
     try:
         log(f"Solicitando a Gemini la justificación del modelo {engine}...")
-        return llm.generate(prompt, temperature=0.3, retries=1).strip()
+        return clean_llm_text(llm.generate(prompt, temperature=0.3, retries=1))
     except LLMUnavailable as exc:
         log(f"No se obtuvo justificación de Gemini: {exc}", "warning")
         return ""
