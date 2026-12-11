@@ -32,3 +32,6 @@ Thumbs.db
 video/audios/
 video/*.mp4
 video/trabajo/
+
+# Material de trabajo del video (no se entrega)
+video/GUION_VIDEO.md
