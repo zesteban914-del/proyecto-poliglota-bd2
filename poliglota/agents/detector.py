@@ -35,6 +35,8 @@ PATTERNS: list[tuple[str, str, str, int]] = [
      r"\b(?:IFNULL|GROUP_CONCAT|DATE_FORMAT|STR_TO_DATE|UNIX_TIMESTAMP)\s*\(", 2),
     ("mysql", "USE base_de_datos;", r"^\s*USE\s+\w+\s*;", 2),
     ("mysql", "DELIMITER", r"^\s*DELIMITER\b", 4),
+    # Heredado del Taller de agentes (sql_reviewer.py).
+    ("mysql", "SHOW TABLES / SHOW DATABASES", r"\bSHOW\s+(?:FULL\s+)?(?:TABLES|DATABASES|COLUMNS)\b", 3),
     ("mysql", "INSERT IGNORE / ON DUPLICATE KEY / REPLACE INTO",
      r"\bINSERT\s+IGNORE\b|\bON\s+DUPLICATE\s+KEY\b|\bREPLACE\s+INTO\b", 4),
     ("mysql", "COMMENT '...' en línea", r"\bCOMMENT\s*=?\s*''", 2),

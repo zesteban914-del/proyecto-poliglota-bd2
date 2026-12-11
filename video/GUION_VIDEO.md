@@ -55,7 +55,8 @@ comentarios y textos entre comillas para que no lo engañen, y suma **patrones p
 AUTO_INCREMENT. En pantalla se ven **los patrones, su peso y el puntaje**: **MySQL, 83 contra 0**.
 
 ### Escena 4 — Persona B — Corrección con Gemini
-El **agente corrector** valida con **sqlglot** y **ejecuta el script en Docker** dentro de una transacción con
+El **agente corrector** es la evolución del revisor de nuestro **taller de agentes**: valida con
+**sqlglot** y ahora además **ejecuta el script en Docker** dentro de una transacción con
 **ROLLBACK**, para no dejar nada creado. Encontró errores como VARCHR, PRIMARI KEY o una tabla creada antes
 que su referencia. Se los envía a **Gemini**, recibe la corrección y vuelve a validar, en ciclo. En la
 **segunda iteración** quedó **sin errores**. Aquí se ve el original junto al corregido, y se puede

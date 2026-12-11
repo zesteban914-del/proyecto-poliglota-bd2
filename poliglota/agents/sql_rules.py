@@ -12,6 +12,10 @@ from ..sqlutils import (apply_outside_literals, created_table, head_words, refer
 
 
 # --------------------------------------------------------------------------- estática
+# Sentencias que sqlglot sabe analizar: si terminan como exp.Command, tienen un error.
+_ANALYZABLE = ("SELECT", "INSERT", "UPDATE", "DELETE", "WITH", "CREATE TABLE", "ALTER TABLE",
+               "DROP TABLE", "CREATE INDEX", "CREATE VIEW")
+
 def static_validate(statements: list[str], dialect: str) -> list[str]:
     issues: list[str] = []
     try:
@@ -23,12 +27,24 @@ def static_validate(statements: list[str], dialect: str) -> list[str]:
     import logging
 
     logging.getLogger("sqlglot").setLevel(logging.ERROR)
+    from sqlglot import exp
+
     for i, stmt in enumerate(statements, 1):
         try:
-            sqlglot.parse(stmt, read=dialect)
+            parsed = sqlglot.parse(stmt, read=dialect)
         except (ParseError, TokenError) as exc:
             first = strip_ansi(str(exc)).splitlines()[0]
             issues.append(f"Sentencia #{i} [sqlglot]: {first[:220]}")
+            continue
+        # Heredado del Taller de agentes (sql_reviewer.py): cuando sqlglot no entiende una
+        # sentencia que sí sabe analizar (SELECT, CREATE TABLE...), la deja como "Command"
+        # sin validarla. Eso indica un error de sintaxis que de otro modo pasaría inadvertido.
+        for node in parsed:
+            if isinstance(node, exp.Command):
+                text = re.sub(r"\s+", " ", stmt).strip()
+                if text.upper().startswith(_ANALYZABLE):
+                    issues.append(f"Sentencia #{i} [sqlglot]: sintaxis no reconocida para "
+                                  f"{dialect.upper()} en: {text[:90]}")
 
     defined_all = {t for t in (created_table(s, dialect) for s in statements) if t}
     defined: set[str] = set()

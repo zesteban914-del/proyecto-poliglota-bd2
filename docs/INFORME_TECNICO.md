@@ -187,7 +187,28 @@ Grafo en Neo4j Browser (`MATCH p=(c:Cliente)<-[:PERTENECE_A_CLIENTE]-(pe:Pedido)
 
 ---
 
-## 9. Conclusiones
+## 9. Origen: el Taller de agentes
+
+Este proyecto es la evolución del **revisor de SQL del Taller de agentes** (`sql_reviewer.py`), que
+detectaba el dialecto con patrones, validaba con sqlglot y corregía con Gemini en hasta 3 intentos.
+
+| Taller de agentes | Proyecto final |
+|---|---|
+| Consola (entrada por teclado o archivo) | Interfaz gráfica Tkinter con hilo de fondo |
+| 1 punto por patrón encontrado | Patrones **ponderados** (con tope), tras quitar comentarios y literales |
+| Validación solo con sqlglot | sqlglot **+ ejecución real en Docker con ROLLBACK** |
+| Hasta 3 intentos con Gemini | Ciclo configurable (`MAX_CORRECCIONES`) y corrector por reglas si Gemini falla |
+| Termina al validar el script | Además materializa, inspecciona information_schema, puebla N filas y migra a MongoDB, Cassandra y Neo4j |
+
+Se conservaron del taller dos ideas, marcadas en el código con el comentario "Heredado del Taller de agentes":
+la detección de sentencias que sqlglot deja como `Command` sin validarlas (`agents/sql_rules.py`) y el
+patrón `SHOW TABLES` del detector. Los cuatro scripts del taller están en `ejemplos_sql/taller/` como
+casos de prueba adicionales: todos se detectan bien, con márgenes mayores que en el taller
+(por ejemplo, 32 contra 0 en vez de 6 contra 0).
+
+---
+
+## 10. Conclusiones
 
 * **Relacional (MySQL/PostgreSQL):** garantiza la integridad con PK, FK, `CHECK` y transacciones. Por eso es
   el punto de partida y donde se valida el script (con `ROLLBACK`) antes de migrar.
