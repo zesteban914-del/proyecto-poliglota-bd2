@@ -3,7 +3,9 @@
 1. Se eliminan comentarios y se vacían los literales de texto, para que palabras como
    'SERIAL' dentro de un comentario o 'ENGINE' dentro de un string no cuenten.
 2. Se evalúan patrones ponderados por motor; cada patrón suma peso * min(ocurrencias, 5).
-3. Gana el mayor puntaje. En empate se desempata con sqlglot (¿qué dialecto parsea mejor?).
+3. Gana el mayor puntaje. En empate se desempata con el revisor del Taller de agentes
+   (detectar_dialecto: sus patrones + qué motor acepta el script con sqlglot).
+4. Siempre se informa también el resultado del revisor del taller como verificación cruzada.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from ..sqlutils import clean_for_detection, split_statements, strip_ansi
+from . import revisor_taller as taller
 from .base import Agent
 
 F = re.I | re.M
@@ -94,6 +97,7 @@ class DetectionResult:
     scores: dict[str, int]
     hits: list[PatternHit] = field(default_factory=list)
     method: str = "patrones ponderados"
+    taller: dict = field(default_factory=dict)
 
     @property
     def engine_label(self) -> str:
@@ -126,26 +130,39 @@ class DialectDetectorAgent(Agent):
 
         total = scores["mysql"] + scores["postgres"]
         method = "patrones ponderados"
+        t_dialect, t_info = taller.detectar_dialecto(cleaned)   # revisor base del taller
+        taller_info = {"dialecto": t_dialect, **t_info}
         if scores["mysql"] == scores["postgres"]:
-            dialect = self._tiebreak(sql)
-            method = "empate de patrones; desempate con sqlglot"
+            if t_info["puntos_mysql"] != t_info["puntos_postgres"]:
+                dialect = t_dialect
+                method = "empate de patrones; desempate con el revisor del Taller de agentes"
+            else:
+                by_parser = self._tiebreak(sql)
+                dialect = by_parser or t_dialect
+                method = ("empate de patrones; desempate con sqlglot por sentencia" if by_parser
+                          else "empate total; regla del Taller de agentes (en empate, MySQL)")
             confidence = 0.5
         else:
             dialect = max(scores, key=scores.get)
             confidence = scores[dialect] / total if total else 0.5
-        result = DetectionResult(dialect, round(confidence, 3), scores, hits, method)
+        result = DetectionResult(dialect, round(confidence, 3), scores, hits, method, taller_info)
         self.log(f"Puntajes -> MySQL: {scores['mysql']} | PostgreSQL: {scores['postgres']}")
+        self.log(f"Revisor base del Taller de agentes: {'MySQL' if t_dialect == 'mysql' else 'PostgreSQL'} "
+                 f"({t_info['puntos_mysql']} contra {t_info['puntos_postgres']}; sqlglot acepta el script en "
+                 f"MySQL: {'sí' if t_info['valido_mysql'] else 'no'}, PostgreSQL: "
+                 f"{'sí' if t_info['valido_postgres'] else 'no'})"
+                 + ("" if t_dialect == dialect else " - difiere del resultado ponderado"))
         for h in hits[:8]:
             self.log(f"  [{h.engine}] {h.description}: {h.count} ocurrencia(s) x{h.weight} = {h.points}")
         self.log(f"Dialecto detectado: {result.engine_label} (confianza {confidence:.0%}, {method})", "success")
         return result
 
-    def _tiebreak(self, sql: str) -> str:
+    def _tiebreak(self, sql: str) -> str | None:
         try:
             import sqlglot
             from sqlglot.errors import ParseError, TokenError
         except ImportError:
-            return "postgres"
+            return None
         failures = {}
         for dialect in ("mysql", "postgres"):
             bad = 0
@@ -157,4 +174,6 @@ class DialectDetectorAgent(Agent):
                     self.log(f"sqlglot ({dialect}): {strip_ansi(str(exc)).splitlines()[0][:100]}", "debug")
             failures[dialect] = bad
         self.log(f"Desempate sqlglot (sentencias con error): {failures}")
+        if failures["mysql"] == failures["postgres"]:
+            return None
         return "mysql" if failures["mysql"] < failures["postgres"] else "postgres"

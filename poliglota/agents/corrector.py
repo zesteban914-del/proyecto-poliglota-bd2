@@ -5,6 +5,10 @@ Ciclo por iteración:
   2. Validación estática con sqlglot + reglas semánticas (FK hacia tablas inexistentes...).
   3. Ejecución REAL en el contenedor Docker dentro de una transacción con ROLLBACK.
   4. Si hay errores, Gemini corrige el script (respaldo: reglas deterministas) y se repite.
+
+Parte del corrector del Taller de agentes (revisor_taller.corregir_con_ia): mismo rol en el
+prompt ("Eres un DBA experto..."), mismas instrucciones base y la misma limpieza de la respuesta
+(limpiar_bloques_markdown). Lo nuevo: el error real del motor en Docker y más iteraciones.
 """
 from __future__ import annotations
 
@@ -14,7 +18,8 @@ from ..db.relational import RelationalGateway
 from ..models import PipelineError
 from ..sqlutils import created_table, join_statements, sanitize_statements
 from .base import Agent
-from .llm import GeminiClient, LLMUnavailable, extract_code_block
+from . import revisor_taller as taller
+from .llm import GeminiClient, LLMUnavailable
 from .sql_rules import rule_based_fix, static_validate
 
 ENGINE_NAMES = {"mysql": "MySQL 8", "postgres": "PostgreSQL 16"}
@@ -119,7 +124,7 @@ class SQLCorrectorAgent(Agent):
         if self.llm.available:
             try:
                 self.log(f"Solicitando corrección a Gemini ({self.llm.model})...")
-                fixed = extract_code_block(self.llm.generate(self._prompt(sql, dialect, errors)), "sql")
+                fixed = taller.limpiar_bloques_markdown(self.llm.generate(self._prompt(sql, dialect, errors)))
                 if fixed.strip() and fixed.strip() != sql.strip():
                     return fixed + "\n", f"Gemini ({self.llm.model})"
                 self.log("Gemini no propuso cambios; se intenta con reglas deterministas", "warning")
@@ -134,17 +139,20 @@ class SQLCorrectorAgent(Agent):
     def _prompt(sql: str, dialect: str, errors: list[str]) -> str:
         engine = ENGINE_NAMES[dialect]
         listed = "\n".join(f"{i}. {e}" for i, e in enumerate(errors, 1)) or "(sin detalle)"
-        return f"""Eres un agente experto en {engine}. Corrige el siguiente script SQL para que se ejecute
-sin ningún error en {engine}.
+        # Prompt base del Taller de agentes, ampliado con los errores del motor real.
+        return f"""Eres un DBA experto en {engine}.
+Revisa y corrige el siguiente script SQL para que sea 100% válido en {engine}.
+Mantén intacta la lógica original y corrige errores de sintaxis, tipos de datos incompatibles o palabras reservadas mal usadas.
+Devuelve ÚNICAMENTE el código SQL corregido, sin explicaciones adicionales.
 
-Reglas obligatorias:
+Reglas adicionales del proyecto final (el script se ejecuta de verdad en Docker):
 - Mantén el dialecto {engine}; no lo conviertas a otro motor.
 - Conserva todas las tablas, columnas, llaves primarias, llaves foráneas, restricciones UNIQUE/CHECK
   y sentencias INSERT; corrige solo lo necesario (errores de sintaxis, tipos mal escritos, comas,
   referencias a tablas o columnas inexistentes, tipos incompatibles entre FK y PK, valores inválidos).
 - Crea las tablas padre antes que las tablas hijo.
 - No incluyas CREATE DATABASE, USE, \\c, SET search_path ni BEGIN/COMMIT.
-- Responde ÚNICAMENTE con el script corregido completo dentro de un bloque ```sql```.
+- Devuelve el script corregido completo dentro de un bloque ```sql```.
 
 Errores detectados (validación estática con sqlglot y ejecución real en Docker con ROLLBACK):
 {listed}

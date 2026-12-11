@@ -139,6 +139,7 @@ class MainWindow(tk.Tk):
         self.correction_var = tk.StringVar(value="Aún no se ha validado el script")
         ttk.Label(bar, textvariable=self.correction_var, font=("Segoe UI", 10, "bold")).pack(side="left")
         ttk.Button(bar, text="💾 Guardar SQL corregido...", command=self._save_corrected).pack(side="right")
+        ttk.Button(bar, text="⇄ Convertir al otro motor (taller)", command=self._convert_other).pack(side="right", padx=4)
         inner = ttk.Notebook(f)
         inner.pack(fill="both", expand=True, pady=4)
         side = ttk.Frame(inner)
@@ -345,6 +346,32 @@ class MainWindow(tk.Tk):
             Path(path).write_text(corr.corrected, encoding="utf-8")
             self._log("Interfaz", f"SQL corregido guardado en {path}", "success")
 
+    def _convert_other(self) -> None:
+        """Función heredada del Taller de agentes: transpila el SQL corregido al otro motor con sqlglot."""
+        from ..agents import revisor_taller as taller
+
+        corr = self.orch.state.correction
+        if corr is None:
+            messagebox.showinfo("Sin corrección", "Ejecute primero la fase 1.")
+            return
+        origin = corr.dialect
+        target = "postgres" if origin == "mysql" else "mysql"
+        try:
+            converted = taller.formatear_sql(corr.corrected, origin, target)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Conversión", f"sqlglot no pudo convertir el script: {exc}")
+            return
+        names = {"mysql": "MySQL", "postgres": "PostgreSQL"}
+        win = tk.Toplevel(self)
+        win.title(f"Conversión {names[origin]} -> {names[target]} (revisor del Taller de agentes)")
+        win.geometry("900x620")
+        ttk.Label(win, padding=6, wraplength=860, text=(
+            "Transpilado con formatear_sql() del Taller de agentes (sqlglot). La conversión de DDL "
+            "no es perfecta (por ejemplo ENGINE, UNSIGNED o SERIAL): revise el resultado.")).pack(fill="x")
+        box = self._text(win)
+        self._set_text(box, converted)
+        self._log("Interfaz", f"Script convertido de {names[origin]} a {names[target]} con el revisor del taller")
+
     def _open_outputs(self) -> None:
         folder = self.orch.state.output_dir or OUTPUT_DIR
         folder.mkdir(parents=True, exist_ok=True)
@@ -402,6 +429,11 @@ class MainWindow(tk.Tk):
         s = d["scores"]
         self.score_var.set(f"Puntaje MySQL: {s['mysql']}   |   Puntaje PostgreSQL: {s['postgres']}   |   "
                            f"Confianza: {d['confidence']:.0%}   |   Método: {d['method']}")
+        t = d.get("taller") or {}
+        if t:
+            self.score_var.set(self.score_var.get() + (
+                f"\nRevisor base del Taller de agentes: {'MySQL' if t['dialecto'] == 'mysql' else 'PostgreSQL'} "
+                f"({t['puntos_mysql']} contra {t['puntos_postgres']})"))
         self.hits_tree.delete(*self.hits_tree.get_children())
         for h in d["hits"]:
             self.hits_tree.insert("", "end", values=("MySQL" if h["engine"] == "mysql" else "PostgreSQL",

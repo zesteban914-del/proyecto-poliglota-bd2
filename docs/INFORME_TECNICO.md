@@ -19,7 +19,7 @@ La aplicación está organizada en capas (MVC):
 |---|---|---|
 | **Vista** | `poliglota/gui/main_window.py` (Tkinter) | Carga el script, pide N registros (rango validado 1–100), muestra la consola y 8 pestañas de resultados. Nunca se conecta a una base de datos. |
 | **Controlador** | `poliglota/orchestrator.py` | Ejecuta las 6 fases en un **hilo de fondo** y envía eventos a una cola; la ventana la lee cada 100 ms, por eso no se congela. |
-| **Agentes** | `poliglota/agents/` | Detector, Corrector (con Gemini), Inspector, Poblador y los agentes MongoDB, Cassandra y Neo4j. |
+| **Agentes** | `poliglota/agents/` | Detector, Corrector (con Gemini), Inspector, Poblador y los agentes MongoDB, Cassandra y Neo4j. Detector y Corrector se construyen sobre el revisor del Taller de agentes (`revisor_taller.py`, sección 9). |
 | **Acceso a datos** | `poliglota/db/relational.py`, `poliglota/db/nosql.py` | Conexión a los 5 motores, con reintentos. |
 | **Infraestructura** | `docker-compose.yml` | MySQL 8.4, PostgreSQL 16, MongoDB 7, Cassandra 4.1 y Neo4j 5, con *healthchecks*. |
 | **Seguridad** | `.env` (ignorado por Git) y `.env.example` | La clave `GEMINI_API_KEY` y las contraseñas solo existen en `.env`. |
@@ -187,24 +187,37 @@ Grafo en Neo4j Browser (`MATCH p=(c:Cliente)<-[:PERTENECE_A_CLIENTE]-(pe:Pedido)
 
 ---
 
-## 9. Origen: el Taller de agentes
+## 9. Base del proyecto: el Taller de agentes
 
-Este proyecto es la evolución del **revisor de SQL del Taller de agentes** (`sql_reviewer.py`), que
-detectaba el dialecto con patrones, validaba con sqlglot y corregía con Gemini en hasta 3 intentos.
+El proyecto final se construyó **sobre el revisor de SQL del Taller de agentes** (`sql_reviewer.py`).
+Ese archivo está dentro del proyecto, como módulo base, en `poliglota/agents/revisor_taller.py`; en el
+historial de Git es el commit *"Base: revisor de SQL del Taller de agentes (sin cambios)"*. Su README
+original está en `docs/taller/README_TALLER.md`.
+
+**Qué funciones del taller usa el proyecto final:**
+
+| Función del taller | Dónde se usa en el proyecto final |
+|---|---|
+| `detectar_dialecto()` | El detector la ejecuta siempre como **verificación cruzada** (se ve en la pestaña "Detección de dialecto") y la usa para **desempatar** cuando los patrones ponderados quedan iguales, con la misma regla del taller: en empate total, MySQL. |
+| `validar_sql()` | Es la **validación estática** de cada sentencia en el ciclo de corrección (sqlglot, `TokenError` y sentencias que sqlglot deja como `Command` sin validar). |
+| Prompt de `corregir_con_ia()` | El corrector parte del mismo prompt ("Eres un DBA experto…", mantener la lógica, devolver solo el SQL) y le agrega los errores reales del motor. |
+| `limpiar_bloques_markdown()` | Extrae el SQL de la respuesta de Gemini. |
+| `formatear_sql()` | Botón **"⇄ Convertir al otro motor (taller)"** en la pestaña "Corrección SQL". |
+| Modo consola | Sigue funcionando solo: `python poliglota/agents/revisor_taller.py archivo.sql [mysql\|postgres]` |
+
+**Qué se agregó sobre esa base:**
 
 | Taller de agentes | Proyecto final |
 |---|---|
-| Consola (entrada por teclado o archivo) | Interfaz gráfica Tkinter con hilo de fondo |
-| 1 punto por patrón encontrado | Patrones **ponderados** (con tope), tras quitar comentarios y literales |
+| Consola (teclado o archivo) | Interfaz gráfica Tkinter con hilo de fondo |
+| 1 punto por patrón | Patrones **ponderados** (con tope), quitando antes comentarios y literales |
 | Validación solo con sqlglot | sqlglot **+ ejecución real en Docker con ROLLBACK** |
 | Hasta 3 intentos con Gemini | Ciclo configurable (`MAX_CORRECCIONES`) y corrector por reglas si Gemini falla |
-| Termina al validar el script | Además materializa, inspecciona information_schema, puebla N filas y migra a MongoDB, Cassandra y Neo4j |
+| Termina al validar el script | Materializa, inspecciona information_schema, puebla N filas y migra a MongoDB, Cassandra y Neo4j |
 
-Se conservaron del taller dos ideas, marcadas en el código con el comentario "Heredado del Taller de agentes":
-la detección de sentencias que sqlglot deja como `Command` sin validarlas (`agents/sql_rules.py`) y el
-patrón `SHOW TABLES` del detector. Los cuatro scripts del taller están en `ejemplos_sql/taller/` como
-casos de prueba adicionales: todos se detectan bien, con márgenes mayores que en el taller
-(por ejemplo, 32 contra 0 en vez de 6 contra 0).
+Los cuatro scripts del taller están en `ejemplos_sql/taller/` como casos de prueba. Llamado desde el
+proyecto final, el revisor del taller da exactamente los mismos puntajes que en su entrega (11–0, 0–6,
+6–0 y 0–4); el detector ponderado los clasifica igual, con más margen (39–0, 0–25, 32–0 y 0–14).
 
 ---
 

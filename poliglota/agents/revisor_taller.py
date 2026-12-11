@@ -1,6 +1,11 @@
 """
 sql_reviewer.py - Taller sobre agentes (Python)
 
+BASE DEL PROYECTO FINAL. Este es el revisor entregado en el Taller de agentes. El proyecto
+final lo reutiliza: el detector, la validación estática y el corrector llaman a sus funciones
+(detectar_dialecto, validar_sql, limpiar_bloques_markdown, formatear_sql). Sigue funcionando
+solo, por consola:  python poliglota/agents/revisor_taller.py archivo.sql [mysql|postgres]
+
 Revisa un script SQL en cuatro pasos:
   1. Detecta si es MySQL o PostgreSQL (patrones de texto + pruebas con el parser sqlglot).
   2. Valida la sintaxis con sqlglot.
@@ -47,7 +52,8 @@ MODELO_GEMINI = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 FIN_CAPTURA = "FIN"
 
 # Carpeta donde se guardan los scripts escritos por teclado.
-CARPETA_SALIDAS = Path(__file__).resolve().parent / "salidas"
+# Proyecto final: los scripts por teclado se guardan en salidas/taller/ del proyecto.
+CARPETA_SALIDAS = Path(__file__).resolve().parents[2] / "salidas" / "taller"
 
 # Patrones característicos para distinguir MySQL de PostgreSQL incluso con errores de sintaxis
 PATRONES_MYSQL = [
@@ -334,7 +340,7 @@ def modo_teclado() -> None:
 
     destino = preguntar_destino()
 
-    CARPETA_SALIDAS.mkdir(exist_ok=True)
+    CARPETA_SALIDAS.mkdir(parents=True, exist_ok=True)
     ruta = CARPETA_SALIDAS / "script_teclado.sql"
     ruta.write_text(sql + "\n", encoding="utf-8")
     print(f"\nScript capturado guardado en: {ruta}\n")

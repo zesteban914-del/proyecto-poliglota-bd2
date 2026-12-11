@@ -49,18 +49,19 @@ compose. El proceso corre en un **hilo de fondo**, por eso la ventana no se cong
 está solo en el archivo punto env, que no se sube al repositorio.
 
 ### Escena 3 — Persona A — Carga y detección del dialecto
-Cargamos un script de MySQL con **seis errores a propósito** y elegimos los registros por tabla, **entre 1 y
-100**. El botón **Verificar contenedores** revisa los motores y Gemini. El **agente detector** quita
-comentarios y textos entre comillas para que no lo engañen, y suma **patrones ponderados**, como ENGINE o
-AUTO_INCREMENT. En pantalla se ven **los patrones, su peso y el puntaje**: **MySQL, 83 contra 0**.
+Este proyecto lo construimos **sobre el revisor de SQL de nuestro taller de agentes**. Cargamos un script de
+MySQL con **seis errores a propósito** y elegimos los registros por tabla, **entre 1 y 100**. El **agente
+detector** quita comentarios y textos entre comillas para que no lo engañen y suma **patrones
+ponderados**, como ENGINE o AUTO_INCREMENT. En pantalla se ven **los patrones, su peso y el puntaje**:
+**MySQL, 83 contra 0**, y abajo el resultado del **revisor del taller**, que coincide.
 
 ### Escena 4 — Persona B — Corrección con Gemini
-El **agente corrector** es la evolución del revisor de nuestro **taller de agentes**: valida con
-**sqlglot** y ahora además **ejecuta el script en Docker** dentro de una transacción con
-**ROLLBACK**, para no dejar nada creado. Encontró errores como VARCHR, PRIMARI KEY o una tabla creada antes
-que su referencia. Se los envía a **Gemini**, recibe la corrección y vuelve a validar, en ciclo. En la
-**segunda iteración** quedó **sin errores**. Aquí se ve el original junto al corregido, y se puede
-**descargar** el SQL corregido.
+El **agente corrector** usa la validación con **sqlglot** y el prompt del taller, y ahora además **ejecuta
+el script en Docker** dentro de una transacción con **ROLLBACK**, para no dejar nada creado. Encontró
+errores como VARCHR, PRIMARI KEY o una tabla creada antes que su referencia. Se los envía a **Gemini**,
+recibe la corrección y vuelve a validar, en ciclo. En la **segunda iteración** quedó **sin errores**.
+Aquí se ve el original junto al corregido, se puede **descargar**, y con la función del taller se puede
+**convertir al otro motor**.
 
 ### Escena 5 — Persona A — Esquema y poblado
 El **agente inspector** crea las tablas y consulta **information_schema** para verificar las **llaves
@@ -114,3 +115,4 @@ compose, los scripts de ejemplo, el informe con capturas y las instrucciones. Mu
 | Neo4j: nodos y relaciones dirigidas, justificación de cada agente | 8 |
 | Funciona con MySQL y con PostgreSQL | 9 |
 | Repositorio con README, `.gitignore`, `requirements.txt`, `.env.example`, ejemplos e informe | 10 |
+| Construido sobre lo que ya teníamos (revisor del Taller de agentes) | 3 y 4 |
