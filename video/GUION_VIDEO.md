@@ -1,4 +1,4 @@
-# Guion del video (≈ 4 minutos, 2 integrantes)
+# Guion del video (≈ 4 min, 2 integrantes)
 
 **Persona A:** ________ · **Persona B:** ________
 
@@ -17,6 +17,10 @@
 
 Cada uno graba **5 escenas**: A las impares y B las pares.
 
+> **Lo que pidió el profesor:** un video **bien editado y bien explicado, sin pasar nada por alto**,
+> porque de eso depende la calificación. La tabla del final muestra en qué escena se cubre cada
+> requisito de la guía; si cambian el texto, no quiten esas ideas.
+
 ## Cómo grabar
 * **Un audio por escena.** Sirve una nota de voz del celular o de WhatsApp, o la Grabadora de voz de
   Windows. Cualquier formato funciona: m4a, mp3, ogg/opus, wav.
@@ -28,69 +32,84 @@ Cada uno graba **5 escenas**: A las impares y B las pares.
 * Traten de grabar los dos en un lugar parecido (sin ruido, misma distancia al celular) para que
   las voces suenen parejas.
 
-> Cada escena dura unos 20–30 s leída a ritmo normal; en total ≈ 4 min.
+> Cada escena dura unos 20–30 s leída a ritmo normal; en total ≈ 4 min (la guía pide de 3 a 5 min).
 > Yo ajusto las imágenes de cada escena a lo que dure su audio.
 
 ---
 
 ### Escena 1 — Persona A — Presentación
-Hola, somos ________ y ________, y este es nuestro proyecto final de Bases de Datos Dos:
-**un sistema multiagente de persistencia políglota.** La aplicación recibe un script SQL de MySQL o de
-PostgreSQL, lo **corrige con inteligencia artificial**, lo **puebla con datos sintéticos** y lo **migra
-automáticamente a tres bases NoSQL: MongoDB, Cassandra y Neo4j.**
+Hola, somos ________ y ________, y este es nuestro proyecto final de Bases de Datos Dos: **un sistema
+multiagente de persistencia políglota.** Recibe un script SQL de MySQL o PostgreSQL, lo **corrige con
+inteligencia artificial**, lo **puebla con datos** y lo **migra a MongoDB, Cassandra y Neo4j.**
 
 ### Escena 2 — Persona B — Arquitectura
-Yo les explico cómo está construido. Es una aplicación en Python con interfaz en Tkinter y una
-**arquitectura por capas**: la vista, un orquestador que coordina a los agentes, y la capa de acceso a
-datos. Los **cinco motores corren en Docker** con un solo `docker compose`. Todo el proceso se ejecuta en
-un **hilo de fondo**, por eso la ventana nunca se congela. La **clave de Gemini** y las contraseñas están
-solo en el archivo punto env, que no se sube al repositorio.
+Es una aplicación en Python con interfaz en Tkinter y **arquitectura por capas**: la vista, un orquestador
+que coordina a los agentes y la capa de datos. Los **cinco motores corren en Docker** con un solo docker
+compose. El proceso corre en un **hilo de fondo**, por eso la ventana no se congela, y la **clave de Gemini**
+está solo en el archivo punto env, que no se sube al repositorio.
 
 ### Escena 3 — Persona A — Carga y detección del dialecto
-Vamos con la demostración. Cargamos un script de MySQL de una tienda, que tiene **seis errores a
-propósito**, y elegimos cuántos registros queremos por tabla. El **agente detector** primero elimina los
-comentarios y los textos entre comillas, para que no lo engañen, y después suma **patrones ponderados**,
-como ENGINE, AUTO_INCREMENT o las comillas invertidas. Aquí detectó **MySQL con 83 puntos contra 0**.
+Cargamos un script de MySQL con **seis errores a propósito** y elegimos los registros por tabla, **entre 1 y
+100**. El botón **Verificar contenedores** revisa los motores y Gemini. El **agente detector** quita
+comentarios y textos entre comillas para que no lo engañen, y suma **patrones ponderados**, como ENGINE o
+AUTO_INCREMENT. En pantalla se ven **los patrones, su peso y el puntaje**: **MySQL, 83 contra 0**.
 
 ### Escena 4 — Persona B — Corrección con Gemini
-Después entra el **agente corrector**. Valida el script con **sqlglot** y además **lo ejecuta de verdad en
-Docker** dentro de una transacción que termina en **ROLLBACK**, para no dejar nada creado. Encontró
-errores como VARCHR, PRIMARI KEY, una coma de más y una tabla creada antes de la tabla a la que
-referencia. Le envía esos errores a **Gemini**, recibe el script corregido y vuelve a validar. En la
-**segunda iteración** el motor ya lo ejecutó **sin ningún error**. Aquí se ve el original al lado del corregido.
+El **agente corrector** valida con **sqlglot** y **ejecuta el script en Docker** dentro de una transacción con
+**ROLLBACK**, para no dejar nada creado. Encontró errores como VARCHR, PRIMARI KEY o una tabla creada antes
+que su referencia. Se los envía a **Gemini**, recibe la corrección y vuelve a validar, en ciclo. En la
+**segunda iteración** quedó **sin errores**. Aquí se ve el original junto al corregido, y se puede
+**descargar** el SQL corregido.
 
 ### Escena 5 — Persona A — Esquema y poblado
-Con el script correcto, el **agente inspector** crea las tablas y consulta **information_schema** para
-verificar las llaves primarias y foráneas reales: cinco tablas y cuatro llaves foráneas. Luego el
-**agente poblador** inserta los datos en **orden topológico**, primero los padres y después los hijos,
-respetando NOT NULL, UNIQUE, CHECK y las llaves foráneas. Si una fila falla, **la repara y la reintenta**.
-Al final, el **COUNT de cada tabla coincide exactamente** con los registros que pedimos.
+El **agente inspector** crea las tablas y consulta **information_schema** para verificar las **llaves
+primarias y foráneas** reales. Luego el **agente poblador** inserta en **orden topológico**, padres antes que
+hijos, respetando NOT NULL, UNIQUE, CHECK y llaves foráneas; si una fila falla, **la repara y reintenta**.
+El **COUNT de cada tabla coincide exactamente** con lo pedido.
 
 ### Escena 6 — Persona B — MongoDB
-Ahora las migraciones. El **agente de MongoDB** decide entre **embeber o referenciar**. Como el detalle
-del pedido depende totalmente del pedido, porque su llave foránea es parte de su llave primaria, lo
-**embebe como un arreglo dentro de cada pedido**. Así un pedido completo se lee en una sola consulta.
-Clientes y productos se **referencian**, porque los comparten muchos pedidos.
+El **agente de MongoDB** decide entre **embeber o referenciar**. El detalle del pedido depende del pedido,
+porque su llave foránea es parte de su llave primaria, así que se **embebe como arreglo dentro del pedido**
+y se lee en una sola consulta. Clientes y productos se **referencian**, porque se comparten. Aquí se ve un
+pedido en MongoDB y la **justificación del agente**.
 
 ### Escena 7 — Persona A — Cassandra
-En **Cassandra** no hay JOIN, así que el agente diseña **una tabla por cada consulta**. Por ejemplo,
-**pedido por cliente** usa el id del cliente como **llave de partición** y el id del pedido como **llave de
-agrupamiento**, y guarda los datos del cliente como columnas estáticas. Así se reemplaza el JOIN y la
-consulta se resuelve en una sola partición.
+**Cassandra** no tiene JOIN, así que el agente crea **una tabla por consulta**. Por ejemplo, **pedido por
+cliente** usa el id del cliente como **llave de partición** y el id del pedido como **llave de agrupamiento**,
+con los datos del cliente como columnas estáticas. En cqlsh se ve que **cada tabla tiene sus filas**.
 
 ### Escena 8 — Persona B — Neo4j
-En **Neo4j**, cada tabla se convierte en un **tipo de nodo** y cada llave foránea en una **relación
-dirigida**. La tabla intermedia detalle_pedido no se vuelve nodo: se vuelve la **relación entre pedido y
-producto, con la cantidad y el precio como propiedades**. Aquí se ve el grafo en Neo4j Browser. Además,
-cada agente muestra su **justificación**, redactada con apoyo de Gemini.
+En **Neo4j**, cada tabla es un **tipo de nodo** y cada llave foránea una **relación dirigida**. La tabla
+intermedia detalle_pedido se vuelve la **relación entre pedido y producto, con cantidad y precio como
+propiedades**. Aquí está el grafo en Neo4j Browser, y cada agente muestra su **justificación**.
 
 ### Escena 9 — Persona A — Prueba con PostgreSQL
-El mismo flujo funciona con PostgreSQL. Probamos un script de una universidad, también con errores, y
-detectó **PostgreSQL con 44 puntos contra 2**. Lo corrigió en dos iteraciones, pobló las siete tablas,
-incluida una tabla que se referencia a sí misma, y lo migró a las tres bases NoSQL.
+Con un script de PostgreSQL de una universidad detectó **PostgreSQL, 44 contra 2**, lo corrigió en dos
+iteraciones y pobló sus siete tablas, incluida una **auto-referencia**. La relación **muchos a muchos** entre
+cursos y profesores quedó en MongoDB como **arreglos de ids** en los dos lados.
 
 ### Escena 10 — Persona B — Conclusiones y cierre
-Para concluir, cada base de datos tiene su fortaleza: **la relacional garantiza la integridad, MongoDB
-agrupa lo que se lee junto, Cassandra se diseña desde las consultas y Neo4j hace fácil recorrer
-relaciones.** El código, el informe técnico y las instrucciones para ejecutarlo están en nuestro
-repositorio de GitHub. Muchas gracias.
+En conclusión: **la relacional garantiza la integridad, MongoDB agrupa lo que se lee junto, Cassandra se
+diseña desde las consultas y Neo4j facilita recorrer relaciones.** En GitHub están el código, el docker
+compose, los scripts de ejemplo, el informe con capturas y las instrucciones. Muchas gracias.
+
+---
+
+## Requisitos de la guía y dónde se cubren
+
+| Requisito | Escena |
+|---|---|
+| Interfaz gráfica (no consola) que no se congela (hilos) | 2 |
+| Arquitectura por capas, docker-compose con los 5 motores, clave solo en `.env` | 2 |
+| N registros por tabla con rango validado en la interfaz | 3 |
+| Detección del dialecto limpiando comentarios y literales; patrones y puntaje en pantalla | 3 |
+| Validación con sqlglot + ejecución real en Docker con ROLLBACK | 4 |
+| Autocorrección con Gemini en ciclo iterativo | 4 |
+| SQL corregido junto al original, o descargable | 4 |
+| Materialización e inspección de information_schema; PK/FK verificadas | 5 |
+| Poblado de exactamente N filas en orden topológico, reparando NOT NULL/UNIQUE/CHECK/FK | 5 |
+| MongoDB: embeber contra referenciar, con justificación | 6 |
+| Cassandra: keyspace por consultas, llaves de partición y agrupamiento | 7 |
+| Neo4j: nodos y relaciones dirigidas, justificación de cada agente | 8 |
+| Funciona con MySQL y con PostgreSQL | 9 |
+| Repositorio con README, `.gitignore`, `requirements.txt`, `.env.example`, ejemplos e informe | 10 |
