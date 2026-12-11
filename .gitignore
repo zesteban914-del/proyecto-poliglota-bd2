@@ -27,3 +27,8 @@ salidas/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Material del video (audios y video final pesan mucho)
+video/audios/
+video/*.mp4
+video/trabajo/
