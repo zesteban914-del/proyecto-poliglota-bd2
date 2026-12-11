@@ -195,3 +195,4 @@ proyecto final, el revisor del taller da exactamente los mismos puntajes que en 
 | El flujo completo tarda varios minutos | Es normal con poca RAM; para acelerar, `JUSTIFICACION_CON_IA=false` evita 3 llamadas extra a Gemini. |
 | Docker Desktop no arranca / `unexpected EOF` al descargar | Falta espacio en disco: libere al menos 5 GB en C: y reinicie Docker Desktop. |
 | Todos los contenedores se reinician solos a la vez, o las conexiones fallan al azar | La máquina virtual de Docker se quedó sin memoria. Cierre programas pesados o suba `memory=` a `3GB` en `%USERPROFILE%\.wslconfig` y ejecute `wsl --shutdown`. |
+| Los contenedores salen `healthy` pero ninguna conexión funciona (`Lost connection`, `connection closed`), sobre todo justo después de abrir Docker Desktop | El reenvío de puertos de Docker quedó mal al arrancar. Ejecute `docker compose restart` en la carpeta del proyecto y espere a que vuelvan a estar `healthy`. |
